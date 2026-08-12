@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>점주 커뮤니케이션 유형 진단 · 세븐일레븐 점포개발</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    /* 세븐일레븐 브랜드 컬러 */
+    --se-orange:#f58220;
+    --se-green:#007a33;
+    --se-red:#ed1b24;
+    --ink:#111826;
+    --ink-soft:#3d4657;
+    --muted:#7a8496;
+    --line:#e3e7ee;
+    --paper:#f5f7fa;
+    --card:#ffffff;
+    /* 4유형 색 (브랜드 3색 + 블루) */
+    --c-lead:var(--se-red);
+    --c-expr:var(--se-orange);
+    --c-anly:#2f6fe0;
+    --c-hesi:var(--se-green);
+    --shadow:0 1px 2px rgba(17,24,38,.06),0 8px 24px rgba(17,24,38,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .brandbar{height:6px;background:linear-gradient(90deg,var(--se-green) 0 33.3%,var(--se-orange) 33.3% 66.6%,var(--se-red) 66.6% 100%)}
+  .wrap{max-width:680px;margin:0 auto;padding:0 16px 112px}
+
+  header{padding:22px 0 16px}
+  .mark{display:inline-flex;align-items:center;gap:8px;margin-bottom:10px}
+  .mark .seven{font-weight:900;font-size:16px;letter-spacing:-.04em;color:#fff;background:var(--se-orange);
+    border-radius:8px;padding:3px 9px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+  .mark .seven b{color:var(--se-green)}
+  .mark .seven i{color:var(--se-red);font-style:normal}
+  .mark .tag{font-size:12px;letter-spacing:.12em;font-weight:800;color:var(--se-green);text-transform:uppercase}
+  h1{font-size:25px;line-height:1.25;margin:2px 0 8px;font-weight:800;letter-spacing:-.02em}
+  .lead{color:var(--ink-soft);font-size:14.5px;margin:0}
+  .axes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .axis-chip{font-size:12.5px;color:var(--ink-soft);background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:5px 11px;box-shadow:var(--shadow)}
+  .axis-chip b{color:var(--ink)}
+
+  .toolrow{display:flex;gap:8px;margin:16px 0 6px}
+  .tool{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--card);
+    border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit;font-size:13.5px;font-weight:700;
+    color:var(--ink);cursor:pointer;box-shadow:var(--shadow);transition:border-color .15s}
+  .tool:hover{border-color:#c4cedd}
+  .tool .cnt{font-size:11px;font-weight:800;color:#fff;background:var(--se-green);border-radius:999px;padding:1px 8px;min-width:20px;text-align:center}
+  .tool .cnt.zero{background:#c3ccd8}
+  .tool.export .cnt{background:var(--se-orange)}
+
+  .meta{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;box-shadow:var(--shadow);margin:12px 0 22px}
+  .meta .full{grid-column:1/-1}
+  .fld label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+  .fld input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);background:#fbfcfe}
+  .fld input:focus{outline:none;border-color:var(--se-orange);box-shadow:0 0 0 3px rgba(245,130,32,.18)}
+
+  section{margin-bottom:22px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin:0 2px 6px}
+  .sec-no{font-size:13px;font-weight:800;color:#fff;background:var(--se-orange);border-radius:8px;padding:3px 9px}
+  #sec-y .sec-no{background:var(--se-green)}
+  .sec-title{font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+  .sec-sub{font-size:12.5px;color:var(--muted);margin:0 2px 12px}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px;box-shadow:var(--shadow);transition:border-color .15s}
+  .q.answered{border-color:#ffd9b8}
+  #sec-y .q.answered{border-color:#bfe6cd}
+  .q-text{font-size:14.5px;margin-bottom:11px}
+  .q-text .n{color:var(--muted);font-weight:700;margin-right:6px}
+  .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .scale button{border:1px solid var(--line);background:#fbfcfe;border-radius:10px;padding:9px 0;font:inherit;font-size:15px;font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .12s}
+  .scale button .lbl{display:block;font-size:9.5px;font-weight:600;color:var(--muted);margin-top:2px;letter-spacing:-.02em}
+  .scale button:hover{border-color:#b9c6da}
+  .scale button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .scale button[aria-pressed="true"] .lbl{color:rgba(255,255,255,.75)}
+  .scale button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(245,130,32,.4)}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.93);backdrop-filter:saturate(1.4) blur(8px);border-top:1px solid var(--line);z-index:20}
+  .bar-in{max-width:680px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:12px}
+  .prog{flex:1;min-width:0}
+  .prog-track{height:7px;background:#e9edf4;border-radius:999px;overflow:hidden}
+  .prog-fill{height:100%;width:0;background:linear-gradient(90deg,var(--se-orange),var(--se-green));border-radius:999px;transition:width .25s}
+  .prog-txt{font-size:11.5px;color:var(--muted);margin-top:4px;font-weight:600}
+  .btn{border:none;border-radius:12px;padding:12px 18px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .08s,opacity .15s}
+  .btn:active{transform:scale(.97)}
+  .btn-go{background:var(--se-orange);color:#fff}
+  .btn-go:disabled{opacity:.4;cursor:not-allowed}
+
+  .result{display:none;margin-top:8px}
+  .result.show{display:block;animation:rise .4s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .verdict{border-radius:20px;padding:22px 20px;color:#fff;box-shadow:var(--shadow)}
+  .verdict .who{font-size:13px;opacity:.88;font-weight:600;margin-bottom:6px}
+  .verdict .type{font-size:34px;font-weight:900;letter-spacing:-.03em;line-height:1.05}
+  .verdict .quad{font-size:13.5px;opacity:.92;margin-top:4px;font-weight:600}
+  .verdict .one{font-size:14.5px;margin-top:12px;opacity:.97}
+  .verdict .conf{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;background:rgba(255,255,255,.2);border-radius:999px;padding:5px 12px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+  .matrix-card,.info-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .matrix-card h3,.info-card h3{font-size:13px;font-weight:800;color:var(--muted);margin:0 0 12px}
+  .matrix{position:relative;width:100%;aspect-ratio:1/1;max-width:280px;margin:0 auto;border:1.5px solid var(--line);border-radius:12px;
+    background:linear-gradient(#eef2f8,#eef2f8) center/100% 1.5px no-repeat,linear-gradient(#eef2f8,#eef2f8) center/1.5px 100% no-repeat}
+  .qlabel{position:absolute;font-size:10.5px;font-weight:700;color:var(--muted);padding:6px 7px;text-align:center;width:46%}
+  .qlabel.tr{top:6px;right:4px}.qlabel.tl{top:6px;left:4px}.qlabel.br{bottom:6px;right:4px}.qlabel.bl{bottom:6px;left:4px}
+  .axtxt{position:absolute;font-size:9.5px;font-weight:700;color:#aeb7c6}
+  .axtxt.top{top:2px;left:50%;transform:translateX(-50%)}.axtxt.bot{bottom:2px;left:50%;transform:translateX(-50%)}
+  .axtxt.lft{left:3px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:left center}
+  .axtxt.rgt{right:3px;top:50%;transform:translateY(-50%) rotate(90deg);transform-origin:right center}
+  .dot{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(17,24,38,.35);transform:translate(-50%,-50%);transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1)}
+  .coord{display:flex;justify-content:center;gap:18px;margin-top:12px;font-size:12.5px;color:var(--ink-soft)}
+  .coord b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .kv{margin-bottom:12px}.kv:last-child{margin-bottom:0}
+  .kv .k{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:3px}
+  .kv .v{font-size:14px;line-height:1.5}
+  .quote{background:#fff6ee;border-left:3px solid var(--se-orange);border-radius:0 10px 10px 0;padding:11px 13px;font-size:14px;line-height:1.55}
+  .ng{color:var(--se-red)}
+  .subtotals{display:flex;gap:10px;margin-top:14px}
+  .st{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;box-shadow:var(--shadow)}
+  .st .k{font-size:11.5px;color:var(--muted);font-weight:700}.st .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}.st .sub{font-size:11px;color:var(--muted)}
+  .warn{background:#fff8ea;border:1px solid #f6e2b3;color:#8a6d1f;border-radius:12px;padding:11px 13px;font-size:13px;margin-top:14px;display:none}
+  .warn.show{display:block}
+  .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .actions .btn{flex:1;min-width:120px}
+  .btn-ghost{background:var(--card);border:1px solid var(--line);color:var(--ink);box-shadow:var(--shadow)}
+  .btn-add{background:var(--se-green);color:#fff}
+  .btn-print{background:var(--ink);color:#fff}
+  .footnote{font-size:11.5px;color:var(--muted);text-align:center;margin-top:26px;line-height:1.6}
+
+  /* ---- modal (editor / records) ---- */
+  .modal{position:fixed;inset:0;background:rgba(17,24,38,.5);display:none;z-index:40;align-items:flex-end;justify-content:center}
+  .modal.show{display:flex}
+  .sheet{background:var(--paper);width:100%;max-width:680px;max-height:88vh;border-radius:20px 20px 0 0;overflow:auto;box-shadow:0 -8px 40px rgba(0,0,0,.25)}
+  .sheet-head{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line);padding:16px;display:flex;align-items:center;justify-content:space-between;z-index:2}
+  .sheet-head h2{margin:0;font-size:17px;font-weight:800}
+  .x{border:none;background:#e9edf4;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer;color:var(--ink-soft);font-weight:700}
+  .sheet-body{padding:16px}
+  .edit-group{margin-bottom:20px}
+  .edit-group > .gh{font-size:13px;font-weight:800;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+  .edit-row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+  .edit-row .idx{font-size:12px;font-weight:800;color:var(--muted);width:22px;text-align:center;flex:none}
+  .edit-row input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:13.5px;background:#fff}
+  .edit-row input:focus{outline:none;border-color:var(--se-orange);box-shadow:0 0 0 3px rgba(245,130,32,.18)}
+  .edit-row .del{border:none;background:#fdecec;color:var(--se-red);border-radius:9px;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none;font-weight:700}
+  .mini{border:1px dashed var(--line);background:#fff;border-radius:10px;padding:9px;font:inherit;font-size:13px;font-weight:700;color:var(--se-green);cursor:pointer;width:100%}
+  .editnote{font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:16px;line-height:1.5}
+  .sheet-foot{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px}
+  .sheet-foot .btn{flex:1}
+  .btn-save{background:var(--se-orange);color:#fff}
+  .btn-reset{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+  /* records table */
+  .rec-empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 10px}
+  table.rec{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.rec th,table.rec td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;white-space:nowrap}
+  table.rec th{color:var(--muted);font-weight:800;position:sticky;top:0;background:var(--paper)}
+  .pill{display:inline-block;color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
+
+  .deep{margin-top:16px}
+  .deep-head{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+  .deep-badge{color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px}
+  .deep-sub{font-size:13px;font-weight:700;color:var(--ink-soft)}
+  .deep-lead{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;font-size:14px;line-height:1.68;color:var(--ink);box-shadow:var(--shadow);margin:0 0 12px}
+  details.acc{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-top:10px;overflow:hidden}
+  details.acc>summary{list-style:none;cursor:pointer;padding:13px 15px;font-size:14.5px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:space-between}
+  details.acc>summary::-webkit-details-marker{display:none}
+  details.acc>summary::after{content:"＋";color:var(--muted);font-weight:800;font-size:16px;margin-left:10px}
+  details.acc[open]>summary::after{content:"－"}
+  details.acc[open]>summary{border-bottom:1px solid var(--line)}
+  details.acc>:not(summary){padding:13px 15px}
+  ol.steps{margin:0;padding:0;list-style:none}
+  ol.steps li{padding:10px 0;border-bottom:1px dashed var(--line)}
+  ol.steps li:last-child{border-bottom:none;padding-bottom:0}
+  ol.steps li b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:3px}
+  ol.steps li span{font-size:13.5px;color:var(--ink-soft);line-height:1.5}
+  .talk{margin-bottom:12px}.talk:last-child{margin-bottom:0}
+  .talk-sit{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px}
+  .coach{background:#fbfcfe;border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:12px;padding:13px 15px;margin-top:12px}
+  .coach-k{font-size:12px;font-weight:800;margin-bottom:4px}
+  .coach-v{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.5}
+  @media print{.bar,.actions,.toolrow,.q .scale,.sec-sub,.footnote,.modal{display:none!important}body{background:#fff}.wrap{padding-bottom:20px}details.acc>:not(summary){display:block!important}details.acc>summary::after{display:none}}
+</style>
+</head>
+<body>
+<div class="brandbar"></div>
+<div class="wrap">
+  <header>
+    <div class="mark">
+      <span class="seven">7&#8209;<b>E</b><i>L</i>EVEN</span>
+      <span class="tag">점포개발 · 라포 준비</span>
+    </div>
+    <h1>점주 커뮤니케이션 유형 진단</h1>
+    <p class="lead">관찰에 근거해 문항에 응답하면 점주의 소통 유형과 맞춤 공감 화법을 바로 확인하고, 결과를 엑셀로 집계할 수 있습니다.</p>
+    <div class="axes">
+      <span class="axis-chip"><b>X · 표출성</b> 소극 ↔ 적극</span>
+      <span class="axis-chip"><b>Y · 지향성</b> 업무 ↔ 관계</span>
+      <span class="axis-chip">4유형 · Merrill &amp; Reid</span>
+    </div>
+
+    <div class="toolrow">
+      <button class="tool" id="open-edit" type="button">✎ 문항 편집</button>
+      <button class="tool export" id="open-recs" type="button">▤ 집계 결과 <span class="cnt zero" id="rec-count">0</span></button>
+    </div>
+  </header>
+
+  <div class="meta">
+    <div class="fld"><label for="m-name">점주명</label><input id="m-name" type="text" placeholder="예) 김철수 사장님"></div>
+    <div class="fld"><label for="m-date">진단일</label><input id="m-date" type="date"></div>
+    <div class="fld full"><label for="m-by">작성자(담당자)</label><input id="m-by" type="text" placeholder="예) 이동호"></div>
+  </div>
+
+  <section id="sec-x">
+    <div class="sec-head"><span class="sec-no">축 1</span><span class="sec-title">자기 의견 표출성 (X축)</span></div>
+    <p class="sec-sub">적극적으로 자신의 의견·요구를 드러내는가? · 점수 높을수록 <b>적극 표출</b></p>
+    <div id="q-x"></div>
+  </section>
+
+  <section id="sec-y">
+    <div class="sec-head"><span class="sec-no">축 2</span><span class="sec-title">업무–관계 지향성 (Y축)</span></div>
+    <p class="sec-sub">업무·성과 지향인가, 사람·관계 지향인가? · 점수 높을수록 <b>관계 지향</b></p>
+    <div id="q-y"></div>
+  </section>
+
+  <div class="result" id="result"></div>
+
+  <p class="footnote">
+    척도 1 전혀 아니다 · 2 아니다 · 3 보통 · 4 그렇다 · 5 매우 그렇다<br>
+    유형은 고정된 성격이 아니라 지금 관찰된 소통 성향입니다 · 접점마다 재진단해 변화를 추적하세요.
+  </p>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="prog"><div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div><div class="prog-txt" id="prog-txt">0 / 16 응답</div></div>
+    <button class="btn btn-go" id="go" disabled>진단하기</button>
+  </div>
+</div>
+
+<!-- 문항 편집 모달 -->
+<div class="modal" id="modal-edit">
+  <div class="sheet">
+    <div class="sheet-head"><h2>문항 편집</h2><button class="x" id="close-edit" aria-label="닫기">×</button></div>
+    <div class="sheet-body">
+      <div class="editnote">문항 텍스트를 수정하거나 추가/삭제할 수 있습니다. 각 축은 최소 3문항이 필요하며, 중앙 기준값은 <b>문항수 × 3</b>으로 자동 계산됩니다(예: 8문항 → 24). 저장하면 진단표가 새 문항으로 갱신됩니다.</div>
+      <div class="edit-group">
+        <p class="gh"><span>① 표출성 (X축)</span><span id="cnt-x"></span></p>
+        <div id="edit-x"></div>
+        <button class="mini" id="add-x" type="button">＋ 표출성 문항 추가</button>
+      </div>
+      <div class="edit-group">
+        <p class="gh"><span>② 지향성 (Y축)</span><span id="cnt-y"></span></p>
+        <div id="edit-y"></div>
+        <button class="mini" id="add-y" type="button">＋ 지향성 문항 추가</button>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-reset" id="reset-q" type="button">기본값 복원</button>
+      <button class="btn btn-save" id="save-q" type="button">저장하고 적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- 집계 결과 모달 -->
+<div class="modal" id="modal-recs">
+  <div class="sheet">
+    <div class="sheet-head"><h2>집계 결과</h2><button class="x" id="close-recs" aria-label="닫기">×</button></div>
+    <div class="sheet-body" id="recs-body"></div>
+    <div class="sheet-foot">
+      <button class="btn btn-reset" id="clear-recs" type="button">전체 비우기</button>
+      <button class="btn btn-save" id="export-xlsx" type="button">엑셀(.xlsx) 내보내기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_QX = [
+  "자신의 의견이나 요구를 먼저 꺼내고 분명하게 말한다.",
+  "대화에서 말하는 비중이 듣는 비중보다 많다.",
+  "결정을 빠르고 단호하게 내린다.",
+  "의견 차이가 있을 때 자신의 입장을 굽히지 않고 주장한다.",
+  "목소리 톤이 크고 말의 속도가 빠른 편이다.",
+  "원하는 것을 얻기 위해 적극적으로 밀어붙인다.",
+  "질문보다 단정적 진술(~해야 한다, ~이다)을 자주 한다.",
+  "대화의 주도권을 잡으려 한다."
+];
+const DEFAULT_QY = [
+  "사업 이야기보다 개인적·인간적 이야기(가족·근황 등)를 즐긴다.",
+  "감정과 기분을 표정·말로 잘 드러낸다.",
+  "의사결정 시 데이터·수치보다 사람·관계·느낌을 중시한다.",
+  "만남에서 친밀한 분위기와 라포를 중요하게 여긴다.",
+  "상대의 감정에 공감하고 배려하는 말을 자주 한다.",
+  "업무 효율·성과보다 함께 일하는 사람과의 관계를 우선한다.",
+  "격식보다 편안하고 따뜻한 소통을 선호한다.",
+  "대화 주제가 일에서 사람·일상으로 잘 넘어간다."
+];
+let QX = [...DEFAULT_QX];
+let QY = [...DEFAULT_QY];
+const SCALE_LBL = ["전혀","아니다","보통","그렇다","매우"];
+
+const GUIDE = {
+  "lead": {
+    "name": "주도형",
+    "quad": "적극 표출 + 업무 지향",
+    "color": "var(--c-lead)",
+    "one": "결과·속도·효율을 중시하고, 단호하며 통제를 선호합니다.",
+    "need": "성과 · 통제권 · 효율 · '내 결정이 옳았다'는 확인",
+    "fear": "손해 보는 것 · 통제권 상실 · 시간 낭비 · 만만하게 보이는 것",
+    "deep": "주도형 점주는 '결과'와 '속도'로 세상을 읽습니다. 대화의 목적이 분명해야 하고, 그 목적에 가장 빨리 도달하는 경로를 선호합니다. 통제감을 잃는 것을 가장 불편해하며, 상황의 주도권을 쥐고 있다고 느낄 때 비로소 신뢰가 열립니다. 점포개발 담당자를 '나에게 이익을 주는 파트너인가, 시간을 뺏는 영업사원인가'로 빠르게 판단하므로, 첫 3분 안에 '이 사람과 이야기하면 남는 게 있다'는 인상을 주는 것이 관건입니다.",
+    "strength": "결단력·추진력. 계약이 성사되면 실행이 빠르고, 점포를 공격적으로 성장시키며 매출 드라이브가 강합니다.",
+    "risk": "충분한 검토 없이 밀어붙여 리스크를 과소평가할 수 있고, 담당자를 아랫사람 다루듯 해 감정 소모가 생기기 쉽습니다.",
+    "cueLang": "\"그래서 결론이 뭐죠?\", \"수익이 얼마 남습니까?\", \"핵심만.\" 단정적 어미(~해야 한다), 짧고 빠른 문장.",
+    "cueNonverbal": "빠른 말속도·큰 목소리, 시계·휴대폰을 자주 확인, 강한 악수와 직접적인 눈맞춤, 앞으로 기운 자세.",
+    "cueDecision": "즉석에서 결정, 리스크보다 기회에 먼저 반응, 세부보다 큰 그림 중시. 단, 근거 없는 낙관에는 냉정.",
+    "steps": [
+      {
+        "t": "1. 첫 접촉",
+        "d": "결론·이익을 먼저 던진다. \"사장님, 15분이면 이 자리 예상 일매출과 배분율까지 정리해 드립니다.\" 소요 시간을 명확히 약속."
+      },
+      {
+        "t": "2. 니즈 파악",
+        "d": "열린 질문보다 선택지형 질문. \"수익 극대화 vs 안정 운영, 어느 쪽이 우선이세요?\""
+      },
+      {
+        "t": "3. 제안",
+        "d": "숫자·비교표·ROI 중심으로. 옵션은 2~3개로 압축해 결정권을 넘긴다."
+      },
+      {
+        "t": "4. 클로징",
+        "d": "\"결정은 사장님 몫\"이라는 프레임. 재촉하지 않되 다음 액션만 명확히."
+      },
+      {
+        "t": "5. 사후관리",
+        "d": "잡담보다 성과 지표로 소통. '이번 달 발주효율 3% 개선' 같은 결과 리포트로 신뢰 유지."
+      }
+    ],
+    "talks": [
+      {
+        "situation": "첫 미팅",
+        "line": "핵심만 말씀드리겠습니다. 이 자리 예상 일매출 ○○만원, 배분율 45% 기준 월 순수익 ○○입니다."
+      },
+      {
+        "situation": "우려 해소",
+        "line": "리스크는 세 가지이고, 각각 이렇게 방어합니다. 나머지 결정은 사장님이 하시면 됩니다."
+      },
+      {
+        "situation": "계약 권유",
+        "line": "지금 결정하시면 오픈을 △주 앞당길 수 있습니다. 선택지는 두 가지입니다."
+      },
+      {
+        "situation": "이견·갈등",
+        "line": "사장님 말씀이 맞습니다. 그 부분은 이 데이터로 다시 확인해 왔습니다."
+      }
+    ],
+    "ng": "장황한 잡담, 우유부단한 태도, 감정에 호소하기, 근거 없이 '믿어달라' 하기.",
+    "ngWhy": "주도형은 요점 없는 대화를 '시간 도둑'으로, 확신 없는 태도를 '무능'으로 읽어 즉시 신뢰를 거둡니다.",
+    "field": "손익 시뮬레이션·발주효율·경쟁점 비교 데이터로 승부하세요. 계약 조건은 모호하게 남기지 말고 숫자로 못 박되, 리스크(위약금·상권 변화)는 반드시 문서로 남겨 향후 분쟁을 예방합니다. 오픈 후에는 매출·객수 대시보드로 정기 소통하면 신뢰가 오래갑니다.",
+    "stress": "스트레스를 받으면 더 공격적·독단적이 되고 말이 빨라집니다. 맞불을 놓지 말고, 결론과 선택지를 더 간결히 정리해 '통제감'을 돌려주세요.",
+    "coach": "3분 안에 '남는 게 있다'를 증명하고, 결정권은 끝까지 사장님에게 두세요."
+  },
+  "expr": {
+    "name": "표출형",
+    "quad": "적극 표출 + 관계 지향",
+    "color": "var(--c-expr)",
+    "one": "활기차고 사교적이며 인정 욕구가 강해, 비전과 이야기를 선호합니다.",
+    "need": "인정 · 관계 · 재미 · 주목 · '능력 있는 사람으로 보이는 것'",
+    "fear": "무시당하는 것 · 관계가 차가워지는 것 · 재미없고 딱딱한 상황",
+    "deep": "표출형 점주는 '사람'과 '분위기'로 세상을 읽습니다. 대화 자체를 즐기고, 인정받고 주목받는 순간에 에너지를 얻습니다. 논리보다 스토리, 데이터보다 그림이 그려지는 비전에 움직입니다. 담당자를 '함께 신나게 일할 사람인가'로 판단하므로, 밝은 리액션과 공감이 곧 신뢰의 문을 엽니다. 다만 결정이 감정에 좌우되기 쉽고 세부 확인을 건너뛰는 경향이 있어, 관계는 따뜻하게 유지하되 핵심 조건은 부드럽게 짚어주는 균형이 필요합니다.",
+    "strength": "친화력·홍보력. 단골과 커뮤니티를 잘 만들고, 이벤트·SNS로 점포를 알리는 데 강합니다.",
+    "risk": "감정적 결정으로 리스크를 간과하고 서류·정산 관리가 느슨할 수 있습니다. 분위기가 식으면 이탈도 빠릅니다.",
+    "cueLang": "\"제가 예전에요~\", 화제가 자주 바뀜, 사람·근황 이야기, 감탄사와 칭찬이 많음.",
+    "cueNonverbal": "표정·제스처가 풍부, 웃음이 많고 목소리 톤 변화가 큼, 가까운 거리감과 스스럼없는 스킨십(악수·어깨).",
+    "cueDecision": "느낌과 관계로 결정, 즉흥적. 데이터 앞에서 지루해하고 세부는 넘기려 함.",
+    "steps": [
+      {
+        "t": "1. 첫 접촉",
+        "d": "밝게 호응하고 사람 이야기로 문을 연다. \"사장님 인상이 벌써 단골 부르시겠는데요!\""
+      },
+      {
+        "t": "2. 니즈 파악",
+        "d": "꿈·비전을 묻는다. \"이 매장으로 어떤 그림을 그리고 계세요?\""
+      },
+      {
+        "t": "3. 제안",
+        "d": "성공 점주 스토리·이벤트 사례로 그림을 그려준다. 숫자는 스토리에 얹어서."
+      },
+      {
+        "t": "4. 클로징",
+        "d": "공개적 인정과 함께. \"사장님이라면 이 상권 스타 점포 만드실 수 있어요.\""
+      },
+      {
+        "t": "5. 사후관리",
+        "d": "지속적 관심·칭찬, 커뮤니티 초대, 작은 성과도 함께 축하."
+      }
+    ],
+    "talks": [
+      {
+        "situation": "첫 미팅",
+        "line": "사장님 같은 분이 하시면 분위기부터 다를 것 같아요. 오늘 신나는 이야기 좀 나눠봐요!"
+      },
+      {
+        "situation": "우려 해소",
+        "line": "걱정되시는 그 마음 충분히 알아요. 저희가 옆에서 든든히 함께할게요."
+      },
+      {
+        "situation": "계약 권유",
+        "line": "이 자리에서 사장님만의 매출 스토리, 같이 만들어보실래요?"
+      },
+      {
+        "situation": "세부 확인",
+        "line": "재미있는 이야기 전에, 이 조건 하나만 딱 짚고 갈게요 — 중요해서요!"
+      }
+    ],
+    "ng": "딱딱한 서류부터 들이밀기, 무반응·냉담, 통계만 나열, 사장님 이야기를 자르기.",
+    "ngWhy": "표출형은 냉담과 무반응을 '거절'로 받아들이고, 재미없는 상대와는 관계 자체를 닫아버립니다.",
+    "field": "성공 점주 사례·오픈 이벤트·점주 커뮤니티로 동기를 부여하세요. 계약 세부(정산·위약금)는 놓치기 쉬우므로, 관계를 유지한 채 '중요해서 짚는다'는 톤으로 부드럽게 확인시키고 문서화합니다. 오픈 후에는 SNS·판촉 아이디어를 함께 기획하며 관계를 자산으로 만드세요.",
+    "stress": "스트레스를 받으면 말이 더 많아지고 감정적·산만해집니다. 먼저 감정을 인정('그 마음 이해해요')한 뒤 하나의 초점으로 부드럽게 모아주세요.",
+    "coach": "먼저 사람으로 반겨주고, 세부는 '중요해서 짚는다'는 애정의 톤으로 챙기세요."
+  },
+  "anly": {
+    "name": "분석형",
+    "quad": "소극 표출 + 업무 지향",
+    "color": "var(--c-anly)",
+    "one": "신중하고 논리적이며, 데이터와 정확성으로 검증하려 합니다.",
+    "need": "정확성 · 근거 · 논리 · 검토시간 · '내가 틀리지 않았다'는 확신",
+    "fear": "잘못된 결정 · 속는 것 · 준비 없이 나서는 것 · 검토 시간 부족",
+    "deep": "분석형 점주는 '정확성'과 '근거'로 세상을 읽습니다. 성급한 결정을 극도로 경계하고, 스스로 납득할 데이터가 쌓여야 움직입니다. 말수가 적고 감정 표현이 절제되어 반응을 읽기 어렵지만, 속으로는 담당자의 말이 사실인지 하나하나 검증하고 있습니다. 과장·재촉은 신뢰를 무너뜨리는 지름길이며, 반대로 '이 담당자는 리스크까지 솔직히 말한다'는 인상을 주면 가장 충성도 높은 파트너가 됩니다.",
+    "strength": "꼼꼼함·성실함. 정산·위생·재고 관리가 정확하고, 규정을 잘 지켜 운영 사고가 적습니다.",
+    "risk": "결정이 느려 좋은 기회를 놓칠 수 있고, 과도한 신중함으로 오픈이 지연되기도 합니다.",
+    "cueLang": "구체적·확인형 질문(\"근거 자료 있나요?\", \"이 수치 출처가?\"), 확언을 경계하는 신중한 어투.",
+    "cueNonverbal": "표정 변화가 적음, 메모를 함, 자료·비교표를 지참, 즉답을 피하고 \"검토해보겠습니다\".",
+    "cueDecision": "데이터·비교 후 결정, 느리지만 한 번 정하면 잘 바뀌지 않음. 리스크에 민감.",
+    "steps": [
+      {
+        "t": "1. 첫 접촉",
+        "d": "과장 없이 사실 위주로. \"필요하신 자료를 먼저 정리해 드리겠습니다. 판단은 천천히 하셔도 됩니다.\""
+      },
+      {
+        "t": "2. 니즈 파악",
+        "d": "어떤 근거가 있어야 안심되는지 확인. \"어떤 데이터가 있으면 결정에 도움이 되실까요?\""
+      },
+      {
+        "t": "3. 제안",
+        "d": "정보공개서·상권분석·인근점 실적·리스크까지 문서와 비교표로 제시."
+      },
+      {
+        "t": "4. 클로징",
+        "d": "검토 시간을 충분히 부여. \"다음 미팅까지 검토하시고 궁금한 점을 정리해 주세요.\""
+      },
+      {
+        "t": "5. 사후관리",
+        "d": "데이터 기반 정기 리포트. 약속한 자료는 반드시 기한 내 제공(신뢰의 핵심)."
+      }
+    ],
+    "talks": [
+      {
+        "situation": "첫 미팅",
+        "line": "정보공개서와 인근점 3곳의 실제 매출 데이터를 정리해 왔습니다. 검토 시간 충분히 드리겠습니다."
+      },
+      {
+        "situation": "우려 해소",
+        "line": "말씀하신 리스크, 저도 동의합니다. 이렇게 세 가지로 대비할 수 있고, 근거는 여기 있습니다."
+      },
+      {
+        "situation": "계약 권유",
+        "line": "결정을 재촉하지 않겠습니다. 필요한 자료가 더 있으면 말씀해 주세요."
+      },
+      {
+        "situation": "신뢰 구축",
+        "line": "이 부분은 불확실합니다. 확실한 것과 불확실한 것을 나눠 말씀드리겠습니다."
+      }
+    ],
+    "ng": "감정 호소, 추측성 확언('무조건 됩니다'), 재촉, 근거 없는 낙관, 자료 약속 어기기.",
+    "ngWhy": "분석형은 근거 없는 확신을 '위험 신호'로, 재촉을 '뭔가 숨긴다'로 해석해 오히려 방어적으로 돌아섭니다.",
+    "field": "상권분석·정보공개서·상생평가·인근점 실적 등 객관 근거로 접근하고, 유리한 점만이 아니라 리스크까지 투명하게 공개하세요. 검토 시간을 압박하지 말고 오히려 넉넉히 보장하면 신뢰가 쌓입니다. 약속한 자료를 기한 내 정확히 주는 것만으로도 다른 담당자와 차별화됩니다.",
+    "stress": "스트레스를 받으면 더 말이 없어지고 결정을 무기한 미룹니다. 정보를 더 쏟아붓기보다, 검토 항목을 체크리스트로 구조화해 '무엇만 확인되면 되는지'를 좁혀주세요.",
+    "coach": "과장 대신 정직을, 재촉 대신 근거와 시간을. 약속한 자료는 반드시 지키세요."
+  },
+  "hesi": {
+    "name": "우유부단형",
+    "quad": "소극 표출 + 관계 지향",
+    "color": "var(--c-hesi)",
+    "one": "온화하고 안정을 추구하며, 갈등을 회피하고 결정이 느립니다.",
+    "need": "안전 · 보장 · 신뢰 · 정서적 지지 · '혼자가 아니라 함께'라는 안심",
+    "fear": "잘못된 선택에 대한 후회 · 갈등 · 강요당하는 것 · 오픈 후 방치되는 것",
+    "deep": "우유부단형 점주는 '안정'과 '관계'로 세상을 읽습니다. 큰 변화와 갈등을 불편해하고, 결정에 따르는 위험을 홀로 지는 것을 두려워합니다. 겉으로는 온화하고 협조적이지만, 속으로는 '이 사람을 믿어도 될까, 나중에 나 혼자 책임지는 건 아닐까'를 오래 저울질합니다. 이들에게는 '끝까지 함께한다'는 정서적 안전감이 어떤 수익 데이터보다 강력한 설득이 되며, 재촉은 오히려 마음의 문을 닫게 만듭니다.",
+    "strength": "성실·안정 지향. 무리한 확장 없이 꾸준히 운영하고, 단골·직원과의 관계가 좋아 점포를 오래 유지합니다.",
+    "risk": "결정 지연으로 좋은 입지·시기를 놓치고, 불안이 커지면 계약 직전 이탈하거나 주변 반대에 쉽게 흔들립니다.",
+    "cueLang": "\"글쎄요…\", \"조금 더 생각해볼게요\", \"가족과 상의해보고\" 같은 완곡하고 조심스러운 표현.",
+    "cueNonverbal": "목소리가 작고 차분, 짧은 눈맞춤, 결정 앞에서 망설이는 몸짓, 가족·지인 의견을 자주 언급.",
+    "cueDecision": "결정이 매우 느리고 미룸, 주변 의견에 크게 의존, 확답을 피함. 안심되면 서서히 마음을 엶.",
+    "steps": [
+      {
+        "t": "1. 첫 접촉",
+        "d": "재촉 없이 편안하게. \"결정은 천천히 하셔도 됩니다. 오늘은 궁금한 점만 편히 물어보세요.\""
+      },
+      {
+        "t": "2. 니즈 파악",
+        "d": "무엇이 가장 망설여지는지 감정을 들어준다. \"어떤 점이 제일 걱정되세요?\""
+      },
+      {
+        "t": "3. 제안",
+        "d": "절차·보장·안전장치를 단계별로 쉽게 설명. 리스크는 '이렇게 함께 막는다'로."
+      },
+      {
+        "t": "4. 클로징",
+        "d": "강요 없이 '함께'를 약속. \"오픈부터 안정될 때까지 제가 끝까지 함께하겠습니다.\""
+      },
+      {
+        "t": "5. 사후관리",
+        "d": "자주 안부·점검하고 작은 문제도 빠르게 대응해 '방치되지 않는다'를 체감시킴."
+      }
+    ],
+    "talks": [
+      {
+        "situation": "첫 미팅",
+        "line": "천천히 결정하셔도 괜찮습니다. 오늘은 부담 없이 이야기만 나눠요."
+      },
+      {
+        "situation": "우려 해소",
+        "line": "어떤 점이 가장 망설여지세요? 그 부분을 제가 어떻게 도와드릴 수 있을지 같이 봐요."
+      },
+      {
+        "situation": "계약 권유",
+        "line": "혼자 결정하시는 게 아니에요. 오픈부터 안정까지 제가 끝까지 함께합니다."
+      },
+      {
+        "situation": "이탈 방지",
+        "line": "가족분들이 걱정하시는 것도 당연해요. 필요하면 제가 함께 설명드릴게요."
+      }
+    ],
+    "ng": "압박·재촉, 급격한 변화 강조, 몰아붙이기, '지금 안 하면 놓친다'식 위협.",
+    "ngWhy": "우유부단형은 압박을 '위험'으로 느껴 오히려 결정을 더 미루거나 관계 자체를 회피합니다.",
+    "field": "위약금·초기 투자·실패 가능성에 대한 불안에 먼저 공감하세요. 안정투자형 모델·상생지원·단계별 오픈 지원 등 '안전장치'를 근거로 제시하고, 결정은 재촉하지 말고 단계별로 동행합니다. 가족 등 주변 의사결정자가 함께 안심하도록 배려하면 이탈을 크게 줄일 수 있고, 오픈 후 잦은 접촉이 이 유형의 충성도를 좌우합니다.",
+    "stress": "스트레스를 받으면 더 말이 없어지고 결정을 회피하거나 잠적하기도 합니다. 몰아붙이지 말고, 부담을 낮춘 아주 작은 다음 한 걸음만 제안하세요.",
+    "coach": "수익보다 안심을, 재촉보다 동행을. '끝까지 함께'가 최고의 설득입니다."
+  }
+};
+const HEX = {lead:'#ed1b24',expr:'#f58220',anly:'#2f6fe0',hesi:'#007a33'};
+
+let ansX=[], ansY=[];
+const records=[];  // 세션 집계 (in-memory)
+
+function buildQuestions(){
+  ansX=Array(QX.length).fill(0);
+  ansY=Array(QY.length).fill(0);
+  renderAxis(QX,'x','q-x');
+  renderAxis(QY,'y','q-y');
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('result').innerHTML='';
+  updateProgress();
+}
+function renderAxis(list,axis,mount){
+  const box=document.getElementById(mount); box.innerHTML='';
+  list.forEach((text,i)=>{
+    const q=document.createElement('div'); q.className='q';
+    let btns='';
+    for(let s=1;s<=5;s++) btns+=`<button type="button" aria-pressed="false" data-v="${s}" aria-label="${s}점 ${SCALE_LBL[s-1]}">${s}<span class="lbl">${SCALE_LBL[s-1]}</span></button>`;
+    q.innerHTML=`<div class="q-text"><span class="n">${i+1}.</span>${text}</div><div class="scale">${btns}</div>`;
+    q.querySelectorAll('.scale button').forEach(b=>{
+      b.addEventListener('click',()=>{
+        q.querySelectorAll('.scale button').forEach(x=>x.setAttribute('aria-pressed','false'));
+        b.setAttribute('aria-pressed','true'); q.classList.add('answered');
+        (axis==='x'?ansX:ansY)[i]=+b.dataset.v; updateProgress();
+      });
+    });
+    box.appendChild(q);
+  });
+}
+function totalQ(){return QX.length+QY.length;}
+function answeredCount(){return ansX.filter(Boolean).length+ansY.filter(Boolean).length;}
+function updateProgress(){
+  const n=answeredCount(), t=totalQ();
+  document.getElementById('prog-fill').style.width=(t?n/t*100:0)+'%';
+  document.getElementById('prog-txt').textContent=`${n} / ${t} 응답`;
+  document.getElementById('go').disabled=n<t;
+}
+
+function decide(){
+  const sx=ansX.reduce((a,b)=>a+b,0), sy=ansY.reduce((a,b)=>a+b,0);
+  const midX=QX.length*3, midY=QY.length*3;
+  const xc=sx-midX, yc=sy-midY;
+  let key = xc>=0 ? (yc>=0?'expr':'lead') : (yc>=0?'hesi':'anly');
+  const thX=Math.max(2,Math.round(QX.length*0.4)), thY=Math.max(2,Math.round(QY.length*0.4));
+  const border=(Math.abs(xc)<=thX)||(Math.abs(yc)<=thY);
+  return {sx,sy,xc,yc,midX,midY,key,border};
+}
+
+function render(){
+  const r=decide(), g=GUIDE[r.key];
+  const name=(document.getElementById('m-name').value||'').trim();
+  const by=(document.getElementById('m-by').value||'').trim();
+  const date=document.getElementById('m-date').value;
+  const devX=QX.length*2, devY=QY.length*2;
+  const px=Math.max(6,Math.min(94, 50 + (r.xc/devX)*44));
+  const py=Math.max(6,Math.min(94, 50 - (r.yc/devY)*44));
+  const who=name||'진단 대상';
+  const metaline=[date,by?`작성 ${by}`:''].filter(Boolean).join(' · ');
+  const confTxt=r.border?'경계에 가까움 — 관찰 보강 권장':'명확한 유형으로 판정됨';
+
+  document.getElementById('result').innerHTML=`
+    <div class="verdict" style="background:${g.color}">
+      <div class="who">${who}${metaline?` · ${metaline}`:''}</div>
+      <div class="type">${g.name}</div><div class="quad">${g.quad}</div>
+      <div class="one">${g.one}</div><span class="conf">${confTxt}</span>
+    </div>
+    <div class="subtotals">
+      <div class="st"><div class="k">표출성 소계</div><div class="v">${r.sx}</div><div class="sub">Xc ${r.xc>0?'+':''}${r.xc} · ${r.xc>=0?'적극(오른쪽)':'소극(왼쪽)'}</div></div>
+      <div class="st"><div class="k">지향성 소계</div><div class="v">${r.sy}</div><div class="sub">Yc ${r.yc>0?'+':''}${r.yc} · ${r.yc>=0?'관계(위)':'업무(아래)'}</div></div>
+    </div>
+    <div class="warn ${r.border?'show':''}">좌표가 중앙 기준에 가까워 인접 유형 특성이 섞일 수 있어요. 관찰을 한두 차례 더 보강하면 정확도가 높아집니다.</div>
+    <div class="grid2">
+      <div class="matrix-card"><h3>4유형 좌표</h3>
+        <div class="matrix">
+          <span class="axtxt top">관계지향 ▲</span><span class="axtxt bot">업무지향 ▼</span>
+          <span class="axtxt lft">◀ 소극</span><span class="axtxt rgt">적극 ▶</span>
+          <span class="qlabel tl">우유부단형</span><span class="qlabel tr">표출형</span>
+          <span class="qlabel bl">분석형</span><span class="qlabel br">주도형</span>
+          <span class="dot" style="left:${px}%;top:${py}%;background:${g.color}"></span>
+        </div>
+        <div class="coord"><span>Xc <b>${r.xc>0?'+':''}${r.xc}</b></span><span>Yc <b>${r.yc>0?'+':''}${r.yc}</b></span></div>
+      </div>
+      <div class="info-card"><h3>핵심 파악</h3>
+        <div class="kv"><div class="k">한 줄 특징</div><div class="v">${g.one}</div></div>
+        <div class="kv"><div class="k">핵심 니즈</div><div class="v">${g.need}</div></div>
+        <div class="kv"><div class="k">두려워하는 것</div><div class="v">${g.fear}</div></div>
+      </div>
+    </div>
+
+    <div class="deep">
+      <div class="deep-head"><span class="deep-badge" style="background:${g.color}">심층 피드백</span><span class="deep-sub">${g.name} 점주 · 라포 형성 상세 가이드</span></div>
+      <p class="deep-lead">${g.deep}</p>
+      <div class="grid2">
+        <div class="info-card"><h3>강점</h3><div class="v">${g.strength}</div></div>
+        <div class="info-card"><h3 class="ng">주의 리스크</h3><div class="v ng">${g.risk}</div></div>
+      </div>
+      <details class="acc" open><summary>관찰 단서 — 이렇게 알아본다</summary>
+        <div class="kv"><div class="k">말·언어</div><div class="v">${g.cueLang}</div></div>
+        <div class="kv"><div class="k">태도·비언어</div><div class="v">${g.cueNonverbal}</div></div>
+        <div class="kv"><div class="k">의사결정 방식</div><div class="v">${g.cueDecision}</div></div>
+      </details>
+      <details class="acc"><summary>단계별 라포 전략 (5단계)</summary>
+        <ol class="steps">${g.steps.map(s=>`<li><b>${s.t}</b><span>${s.d}</span></li>`).join('')}</ol>
+      </details>
+      <details class="acc"><summary>상황별 공감 화법</summary>
+        ${g.talks.map(t=>`<div class="talk"><div class="talk-sit">${t.situation}</div><div class="quote">${t.line}</div></div>`).join('')}
+      </details>
+      <details class="acc"><summary>반드시 피해야 할 것 (NG)</summary>
+        <div class="kv"><div class="v ng">${g.ng}</div></div>
+        <div class="kv"><div class="k">왜 안 되나</div><div class="v">${g.ngWhy}</div></div>
+      </details>
+      <details class="acc"><summary>편의점 가맹 현장 실전 대응</summary>
+        <div class="v">${g.field}</div>
+      </details>
+      <details class="acc"><summary>스트레스 신호 &amp; 대응</summary>
+        <div class="v">${g.stress}</div>
+      </details>
+      <div class="coach" style="border-left-color:${g.color}">
+        <div class="coach-k" style="color:${g.color}">담당자 코칭 한 줄</div>
+        <div class="coach-v">${g.coach}</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="reset">다시 진단</button>
+      <button class="btn btn-add" id="add-rec">＋ 집계에 추가</button>
+      <button class="btn btn-print" id="print">인쇄</button>
+    </div>`;
+  const el=document.getElementById('result'); el.classList.add('show');
+  el.querySelector('#reset').addEventListener('click',resetAll);
+  el.querySelector('#print').addEventListener('click',()=>window.print());
+  el.querySelector('#add-rec').addEventListener('click',function(){
+    records.push({
+      name:who, date, by, type:g.name, quad:g.quad, key:r.key,
+      sx:r.sx, sy:r.sy, xc:r.xc, yc:r.yc, conf:confTxt,
+      ax:[...ansX], ay:[...ansY], time:new Date().toLocaleString('ko-KR')
+    });
+    updateRecCount(); this.textContent='✓ 추가됨'; this.disabled=true; this.style.opacity=.6;
+  });
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function resetAll(){
+  ansX.fill(0); ansY.fill(0);
+  document.querySelectorAll('.q').forEach(q=>q.classList.remove('answered'));
+  document.querySelectorAll('.scale button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('result').innerHTML='';
+  updateProgress(); document.querySelector('header').scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('go').addEventListener('click',()=>{ if(answeredCount()>=totalQ()) render(); });
+
+/* ---------- 집계 카운트 / 결과 모달 ---------- */
+function updateRecCount(){
+  const c=document.getElementById('rec-count');
+  c.textContent=records.length; c.classList.toggle('zero',records.length===0);
+}
+function openRecs(){
+  const body=document.getElementById('recs-body');
+  if(!records.length){ body.innerHTML=`<div class="rec-empty">아직 집계된 진단이 없습니다.<br>진단 후 <b>＋ 집계에 추가</b>를 누르면 이곳에 쌓입니다.</div>`; }
+  else{
+    let rows=records.map((r,i)=>`<tr>
+      <td>${i+1}</td><td>${esc(r.name)}</td><td>${r.date||''}</td><td>${esc(r.by)}</td>
+      <td><span class="pill" style="background:${HEX[r.key]}">${r.type}</span></td>
+      <td>${r.sx}</td><td>${r.sy}</td><td>${r.xc>0?'+':''}${r.xc}</td><td>${r.yc>0?'+':''}${r.yc}</td>
+    </tr>`).join('');
+    body.innerHTML=`<div style="overflow:auto"><table class="rec">
+      <thead><tr><th>#</th><th>점주명</th><th>진단일</th><th>작성자</th><th>유형</th><th>표출</th><th>지향</th><th>Xc</th><th>Yc</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p style="font-size:12px;color:var(--muted);margin-top:12px">현재 세션에 <b>${records.length}건</b> 집계됨. 엑셀 파일에는 16문항 원점수와 판정 신뢰도까지 포함됩니다.</p>`;
+  }
+  showModal('modal-recs');
+}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+document.getElementById('export-xlsx').addEventListener('click',exportExcel);
+function exportExcel(){
+  if(!records.length){ alert('집계된 진단이 없습니다.'); return; }
+  const maxX=Math.max(...records.map(r=>r.ax.length));
+  const maxY=Math.max(...records.map(r=>r.ay.length));
+  const head=['순번','점주명','진단일','작성자','유형','사분면','표출성소계','지향성소계','Xc','Yc','판정신뢰도','기록시각'];
+  for(let i=1;i<=maxX;i++) head.push('표출'+i);
+  for(let i=1;i<=maxY;i++) head.push('지향'+i);
+  const aoa=[head];
+  records.forEach((r,i)=>{
+    const row=[i+1,r.name,r.date,r.by,r.type,r.quad,r.sx,r.sy,r.xc,r.yc,r.conf,r.time];
+    for(let k=0;k<maxX;k++) row.push(r.ax[k]??'');
+    for(let k=0;k<maxY;k++) row.push(r.ay[k]??'');
+    aoa.push(row);
+  });
+  const fname='점주유형진단_집계_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  if(typeof XLSX!=='undefined'){
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=head.map((h,i)=>({wch:i<12?[6,14,12,10,10,18,10,10,6,6,20,20][i]||8:6}));
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'집계');
+    XLSX.writeFile(wb,fname);
+  }else{
+    const csv='\uFEFF'+aoa.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+    const a=document.createElement('a'); a.href=url; a.download=fname.replace('.xlsx','.csv'); a.click(); URL.revokeObjectURL(url);
+  }
+}
+document.getElementById('clear-recs').addEventListener('click',()=>{
+  if(!records.length) return;
+  if(confirm('집계된 결과를 모두 비울까요?')){ records.length=0; updateRecCount(); openRecs(); }
+});
+
+/* ---------- 문항 편집 모달 ---------- */
+function openEdit(){ drawEditor(QX,'edit-x','add-x','cnt-x'); drawEditor(QY,'edit-y','add-y','cnt-y'); showModal('modal-edit'); }
+function drawEditor(list,mount,addId,cntId){
+  const box=document.getElementById(mount); box.innerHTML='';
+  list.forEach((t,i)=>{
+    const row=document.createElement('div'); row.className='edit-row';
+    row.innerHTML=`<span class="idx">${i+1}</span><input type="text" value="${t.replace(/"/g,'&quot;')}"><button class="del" title="삭제">✕</button>`;
+    row.querySelector('.del').addEventListener('click',()=>{ if(box.children.length<=3){alert('각 축은 최소 3문항이 필요합니다.');return;} row.remove(); reindex(box,cntId); });
+    box.appendChild(row);
+  });
+  updateCnt(cntId,box);
+}
+function reindex(box,cntId){ [...box.children].forEach((r,i)=>r.querySelector('.idx').textContent=i+1); updateCnt(cntId,box); }
+function updateCnt(cntId,box){ const n=box.children.length; document.getElementById(cntId).textContent=`${n}문항 · 중앙 ${n*3}`; }
+document.getElementById('add-x').addEventListener('click',()=>addRow('edit-x','cnt-x'));
+document.getElementById('add-y').addEventListener('click',()=>addRow('edit-y','cnt-y'));
+function addRow(mount,cntId){
+  const box=document.getElementById(mount);
+  const row=document.createElement('div'); row.className='edit-row';
+  const i=box.children.length+1;
+  row.innerHTML=`<span class="idx">${i}</span><input type="text" placeholder="새 관찰 문항을 입력하세요"><button class="del" title="삭제">✕</button>`;
+  row.querySelector('.del').addEventListener('click',()=>{ if(box.children.length<=3){alert('각 축은 최소 3문항이 필요합니다.');return;} row.remove(); reindex(box,cntId); });
+  box.appendChild(row); updateCnt(cntId,box); row.querySelector('input').focus();
+}
+document.getElementById('save-q').addEventListener('click',()=>{
+  const nx=[...document.querySelectorAll('#edit-x input')].map(i=>i.value.trim()).filter(Boolean);
+  const ny=[...document.querySelectorAll('#edit-y input')].map(i=>i.value.trim()).filter(Boolean);
+  if(nx.length<3||ny.length<3){ alert('각 축은 최소 3문항이 필요합니다.'); return; }
+  QX=nx; QY=ny; buildQuestions(); hideModal('modal-edit');
+});
+document.getElementById('reset-q').addEventListener('click',()=>{
+  if(confirm('기본 16문항으로 되돌릴까요?')){ QX=[...DEFAULT_QX]; QY=[...DEFAULT_QY]; drawEditor(QX,'edit-x','add-x','cnt-x'); drawEditor(QY,'edit-y','add-y','cnt-y'); }
+});
+
+/* ---------- 모달 공통 ---------- */
+function showModal(id){document.getElementById(id).classList.add('show');document.body.style.overflow='hidden';}
+function hideModal(id){document.getElementById(id).classList.remove('show');document.body.style.overflow='';}
+document.getElementById('open-edit').addEventListener('click',openEdit);
+document.getElementById('open-recs').addEventListener('click',openRecs);
+document.getElementById('close-edit').addEventListener('click',()=>hideModal('modal-edit'));
+document.getElementById('close-recs').addEventListener('click',()=>hideModal('modal-recs'));
+[['modal-edit'],['modal-recs']].forEach(([id])=>document.getElementById(id).addEventListener('click',e=>{if(e.target.id===id)hideModal(id);}));
+
+/* init */
+document.getElementById('m-date').valueAsDate=new Date();
+buildQuestions(); updateRecCount();
+</script>
+</body>
+</html>
